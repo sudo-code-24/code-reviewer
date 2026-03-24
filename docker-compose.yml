@@ -1,0 +1,21 @@
+# Local stack: Next.js UI + Ollama. Requests run in the browser, so the app
+# uses http://localhost:11434 (Ollama published on the host).
+#
+# After first start, pull the model:
+#   docker compose exec ollama ollama pull qwen2.5-coder:14b
+
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  ollama-data:

@@ -3,6 +3,15 @@ export type FileEntry = {
   relativePath: string;
 };
 
+export type FolderScanState =
+  | { phase: "idle" }
+  | {
+      phase: "scanning";
+      processed: number;
+      /** Set when known (e.g. FileList.length). Omit for async directory walk. */
+      total?: number;
+    };
+
 /** One model response for a single reviewed file path. */
 export type FileReviewResult = {
   path: string;
@@ -15,12 +24,3 @@ export type ReviewProgress = {
   total: number;
   path: string;
 };
-
-export type FolderScanState =
-  | { phase: "idle" }
-  | {
-      phase: "scanning";
-      processed: number;
-      /** Set when known (e.g. FileList.length). Omit for async directory walk. */
-      total?: number;
-    };

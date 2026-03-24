@@ -13,6 +13,8 @@ type FileExplorerProps = {
   folderIndexedEmpty: boolean;
   entries: FileEntry[];
   selectedPaths: Set<string>;
+  /** Git: highlight paths changed vs HEAD. */
+  highlightPaths?: Set<string>;
   isReviewableFile: (path: string) => boolean;
   onToggle: (relativePath: string) => void;
   onAddPathToSelection: (relativePath: string) => void;
@@ -46,6 +48,7 @@ export function FileExplorer({
   folderIndexedEmpty,
   entries,
   selectedPaths,
+  highlightPaths,
   isReviewableFile,
   onToggle,
   onAddPathToSelection,
@@ -127,6 +130,7 @@ export function FileExplorer({
           folderIndexedEmpty={folderIndexedEmpty}
           entries={entries}
           selectedPaths={selectedPaths}
+          highlightPaths={highlightPaths}
           isReviewableFile={isReviewableFile}
           onToggle={onToggle}
         />

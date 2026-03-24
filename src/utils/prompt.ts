@@ -1,7 +1,6 @@
-export type FileChunk = {
-  path: string;
-  content: string;
-};
+import type { ReviewModeId } from "@/config/prompts";
+import { getModeSystemPrompt } from "@/config/prompts";
+import { truncateContext } from "@/utils/truncateContext";
 
 const USER_SUFFIX = `
 
@@ -12,50 +11,52 @@ Respond with structured feedback:
 - Improvements
 - Best practices
 
-**Suggested code:** Whenever you recommend a concrete code change, include a **fenced code block** with the right language tag for this file (e.g. \`\`\`typescript\`\`\`, \`\`\`vue\`\`\`, \`\`\`tsx\`\`\`). Put the **exact suggested snippet** or replacement inside the fence so it can be copied—do not only describe the change in prose.
+**Suggested code:** Prefer a **unified diff** in a \`\`\`diff\`\`\` fence, or a language-tagged block (\`\`\`typescript\`\`\`, \`\`\`vue\`\`\`, etc.) with the exact replacement. Include explanation + suggested fix.
 
 ---
 
-After the review above, add **one** fenced JSON block as the **last** thing in your answer (no text after it). Use this exact shape with integer scores 1–5 (higher is better for every field; simplicity means low unnecessary complexity / easy-to-follow structure):
+After the review above, add **one** fenced JSON block as the **last** thing in your answer (no text after it). Integer scores 1–5 (higher is better):
 
 \`\`\`json
 {"codeRubric":{"reusability":3,"simplicity":4,"maintainability":4,"readability":5,"testability":3,"security":4}}
 \`\`\``;
 
-/**
- * System message: instructions from the skill file only (Ollama `system` / chat role).
- */
-export function buildReviewSystemPrompt(skillContent: string): string {
-  return skillContent.trim();
+const MAX_DIFF = 12_000;
+const MAX_FULL = 14_000;
+
+export function buildReviewSystemPrompt(
+  skillContent: string | null,
+  mode: ReviewModeId
+): string {
+  const base = getModeSystemPrompt(mode);
+  const skill = skillContent?.trim();
+  if (!skill?.length) return base;
+  return `${base}\n\n---\n\nAdditional instructions from user skill (.md):\n${skill}`;
 }
 
-/**
- * User message: the files plus task constraints. Kept separate so the model does not
- * treat the skill as a continuation of an unrelated conversation.
- * Pass **one** chunk for a per-file review.
- */
-export function buildReviewUserPrompt(files: FileChunk[]): string {
-  const fileBlocks = files
-    .map((f) => `--- FILE: ${f.path} ---\n${f.content}`)
-    .join("\n\n");
+export type ReviewFilePayload = {
+  path: string;
+  /** Full current file text (always available from disk). */
+  fullText: string;
+  /** If set, model should prioritize this diff vs last commit. */
+  diffText: string | null;
+};
 
-  const scopeLine =
-    files.length === 1
-      ? "You are reviewing **this single file only** — scope all feedback, examples, and suggested code to this path."
-      : "You are reviewing **multiple files** — organize feedback by file when helpful.";
+export function buildReviewUserPromptForFile(payload: ReviewFilePayload): string {
+  const path = payload.path;
+  const full = truncateContext(payload.fullText, MAX_FULL);
+  const diffRaw = payload.diffText?.trim();
 
-  return `You are performing a **static code review** on the files below. The full contents are already attached.
+  const body = diffRaw
+    ? `## Primary context (diff vs HEAD)\nFile: \`${path}\`\n\n\`\`\`diff\n${truncateContext(diffRaw, MAX_DIFF)}\n\`\`\`\n\n## Full file (truncated fallback)\n\n\`\`\`\n${full}\n\`\`\``
+    : `## File\n\`${path}\`\n\n\`\`\`\n${full}\n\`\`\``;
+
+  return `You are performing a **static code review** for **this file only**.
 
 **Requirements:**
-- ${scopeLine}
-- Analyze only the source code shown. Do **not** ask the user to choose an option, pick a mode, or describe git state (staged/unstaged/branch).
-- Do **not** reply with numbered menus, “please select”, or clarifying questions—write the review directly.
-- Base findings on the code in the files, not on assumptions about the repo outside this text.
+- Do not ask menus, git questions, or clarifying questions.
+- Base findings on the diff and/or full file below.
 
----
-
-Review the following files:
-
-${fileBlocks}
+${body}
 ${USER_SUFFIX}`;
 }

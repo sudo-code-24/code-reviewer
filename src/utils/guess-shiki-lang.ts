@@ -1,0 +1,157 @@
+/**
+ * Maps file paths to Shiki `lang` ids (VS Code–compatible TextMate grammars).
+ */
+export function guessShikiLang(relativePath: string): string {
+  const lower = relativePath.toLowerCase();
+  const base = lower.split("/").pop() ?? lower;
+
+  if (base === "dockerfile" || base.endsWith("dockerfile")) return "dockerfile";
+  if (base === "makefile" || base.endsWith(".mk")) return "makefile";
+
+  const dot = base.lastIndexOf(".");
+  const ext = dot >= 0 ? base.slice(dot + 1) : "";
+
+  const byExt: Record<string, string> = {
+    ts: "typescript",
+    mts: "typescript",
+    cts: "typescript",
+    tsx: "tsx",
+    js: "javascript",
+    mjs: "javascript",
+    cjs: "javascript",
+    jsx: "jsx",
+    json: "json",
+    jsonc: "jsonc",
+    md: "markdown",
+    mdx: "mdx",
+    css: "css",
+    scss: "scss",
+    sass: "sass",
+    less: "less",
+    html: "html",
+    htm: "html",
+    vue: "vue",
+    svelte: "svelte",
+    astro: "astro",
+    rs: "rust",
+    py: "python",
+    pyi: "python",
+    rb: "ruby",
+    go: "go",
+    java: "java",
+    kt: "kotlin",
+    kts: "kotlin",
+    scala: "scala",
+    swift: "swift",
+    c: "c",
+    h: "c",
+    cpp: "cpp",
+    cc: "cpp",
+    cxx: "cpp",
+    hpp: "cpp",
+    cs: "csharp",
+    fs: "fsharp",
+    fsx: "fsharp",
+    php: "php",
+    sql: "sql",
+    yaml: "yaml",
+    yml: "yaml",
+    toml: "toml",
+    xml: "xml",
+    plist: "xml",
+    sh: "bash",
+    bash: "bash",
+    zsh: "bash",
+    fish: "fish",
+    ps1: "powershell",
+    psd1: "powershell",
+    psm1: "powershell",
+    gql: "graphql",
+    graphql: "graphql",
+    tex: "latex",
+    bib: "bibtex",
+    wasm: "wasm",
+    wat: "wat",
+    ex: "elixir",
+    exs: "elixir",
+    erl: "erlang",
+    hrl: "erlang",
+    clj: "clojure",
+    cljs: "clojure",
+    edn: "clojure",
+    lisp: "common-lisp",
+    jl: "julia",
+    r: "r",
+    dart: "dart",
+    lua: "lua",
+    vim: "viml",
+    sol: "solidity",
+    prisma: "prisma",
+    tf: "hcl",
+    hcl: "hcl",
+    rego: "rego",
+    nim: "nim",
+    zig: "zig",
+    v: "v",
+    sv: "system-verilog",
+    vhd: "vhdl",
+    svh: "system-verilog",
+    tcl: "tcl",
+    cmake: "cmake",
+    proto: "proto",
+    lock: "yaml",
+  };
+
+  return byExt[ext] ?? "log";
+}
+
+/** Markdown fence id (after ```) → Shiki `lang` (short aliases + passthrough). */
+export function guessShikiLangFromFence(fence: string): string {
+  const k = fence.trim().toLowerCase();
+  if (!k) return "log";
+
+  const short: Record<string, string> = {
+    ts: "typescript",
+    js: "javascript",
+    jsx: "jsx",
+    tsx: "tsx",
+    mjs: "javascript",
+    cjs: "javascript",
+    py: "python",
+    rb: "ruby",
+    rs: "rust",
+    go: "go",
+    sh: "bash",
+    bash: "bash",
+    zsh: "bash",
+    yml: "yaml",
+    md: "markdown",
+    fs: "fsharp",
+    fsx: "fsharp",
+    cs: "csharp",
+    vb: "vb",
+    cpp: "cpp",
+    cc: "cpp",
+    cxx: "cpp",
+    hpp: "cpp",
+    hh: "cpp",
+    h: "c",
+    pl: "perl",
+    pm: "perl",
+    ex: "elixir",
+    exs: "elixir",
+    erl: "erlang",
+    hrl: "erlang",
+    clj: "clojure",
+    cljs: "clojure",
+    edn: "clojure",
+    kt: "kotlin",
+    kts: "kotlin",
+    gql: "graphql",
+    wasm: "wasm",
+    wat: "wat",
+  };
+
+  if (short[k]) return short[k];
+  return k;
+}

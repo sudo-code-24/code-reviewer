@@ -34,7 +34,7 @@ function ReviewFileBlock({ path, output }: { path: string; output: string }) {
         </div>
       )}
       {markdownContent.trim().length > 0 && (
-        <div className="rounded-lg bg-zinc-50/80 p-3 dark:bg-zinc-900/40">
+        <div className="rounded-lg border border-zinc-700/80 bg-[#161616] p-3 dark:border-zinc-700 dark:bg-[#161616]">
           <ReviewMarkdown content={markdownContent} />
         </div>
       )}
@@ -85,13 +85,11 @@ export function ReviewOutput({
   return (
     <>
       <div
-        className={`flex min-h-0 flex-1 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 ${
-          expanded
-            ? "min-h-[min(85vh,1200px)] lg:min-h-[min(88vh,1400px)]"
-            : "min-h-[200px]"
+        className={`flex h-full min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 ${
+          expanded ? "" : "min-h-[200px]"
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-2">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
             Review output
           </h2>
@@ -107,8 +105,8 @@ export function ReviewOutput({
         </div>
 
         {loading ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
               <span
                 className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700 dark:border-zinc-600 dark:border-t-zinc-200"
                 aria-hidden
@@ -132,13 +130,11 @@ export function ReviewOutput({
             </div>
             {hasContent && (
               <div
-                className={`flex min-h-0 flex-1 flex-col gap-4 border-t border-zinc-200 pt-3 dark:border-zinc-800 ${
-                  expanded
-                    ? "max-h-[min(78vh,1300px)] lg:max-h-[min(82vh,1500px)]"
-                    : "max-h-[min(520px,60vh)]"
+                className={`flex min-h-0 flex-1 flex-col gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800 ${
+                  expanded ? "overflow-hidden" : "max-h-[min(520px,60vh)]"
                 }`}
               >
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
                   Partial results — more files loading…
                 </p>
                 <div className="min-h-0 flex-1 overflow-auto">
@@ -150,9 +146,7 @@ export function ReviewOutput({
         ) : hasContent ? (
           <div
             className={`flex min-h-0 flex-1 flex-col gap-4 ${
-              expanded
-                ? "max-h-[min(78vh,1300px)] lg:max-h-[min(82vh,1500px)]"
-                : "max-h-[min(520px,60vh)]"
+              expanded ? "min-h-0 overflow-hidden" : "max-h-[min(520px,60vh)]"
             }`}
           >
             <div className="min-h-0 flex-1 overflow-auto">
@@ -160,7 +154,7 @@ export function ReviewOutput({
             </div>
           </div>
         ) : (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">
             Run a review to see the model response here. Each selected file is
             reviewed in a separate request.
           </p>

@@ -1,44 +1,51 @@
+import { DEFAULT_OLLAMA_MODEL } from "@/config/models";
+
 export const OLLAMA_BASE_URL =
   process.env.NEXT_PUBLIC_OLLAMA_BASE_URL ?? "http://localhost:11434";
-export const OLLAMA_MODEL = "qwen2.5-coder:14b";
+
+export function getOllamaBaseUrl(): string {
+  return OLLAMA_BASE_URL;
+}
 
 type ChatResponse = {
   message?: { role?: string; content?: string };
   error?: string;
 };
 
-/**
- * Chat completion with explicit system vs user roles so instruction-tuned models
- * follow the skill as system instructions instead of drifting into generic dialogue.
- */
-export async function generateWithOllama(input: {
+export type SendPromptOptions = {
+  model?: string;
   system: string;
   user: string;
-}): Promise<string> {
-  const system = input.system.trim();
-  const user = input.user.trim();
-  if (!system.length) {
-    throw new Error("Ollama: system prompt is empty.");
-  }
-  if (!user.length) {
-    throw new Error("Ollama: user prompt is empty.");
-  }
+  temperature?: number;
+  signal?: AbortSignal;
+};
 
+/**
+ * Non-streaming chat completion.
+ */
+export async function sendPrompt(options: SendPromptOptions): Promise<string> {
+  const system = options.system.trim();
+  const user = options.user.trim();
+  if (!system.length) throw new Error("Ollama: system prompt is empty.");
+  if (!user.length) throw new Error("Ollama: user prompt is empty.");
+
+  const model = options.model ?? DEFAULT_OLLAMA_MODEL;
   const url = `${OLLAMA_BASE_URL}/api/chat`;
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: OLLAMA_MODEL,
+      model,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
       stream: false,
       options: {
-        temperature: 0.3,
+        temperature: options.temperature ?? 0.3,
       },
     }),
+    signal: options.signal,
   });
 
   const raw = await res.text();
@@ -62,4 +69,19 @@ export async function generateWithOllama(input: {
   }
 
   return content;
+}
+
+/** @deprecated use sendPrompt */
+export async function generateWithOllama(input: {
+  system: string;
+  user: string;
+  model?: string;
+  signal?: AbortSignal;
+}): Promise<string> {
+  return sendPrompt({
+    system: input.system,
+    user: input.user,
+    model: input.model,
+    signal: input.signal,
+  });
 }

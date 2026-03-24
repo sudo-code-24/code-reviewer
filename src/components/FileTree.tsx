@@ -15,6 +15,8 @@ type FileTreeProps = {
   folderIndexedEmpty: boolean;
   entries: FileEntry[];
   selectedPaths: Set<string>;
+  /** Git: paths that differ from HEAD (when available). */
+  highlightPaths?: Set<string>;
   isReviewableFile: (path: string) => boolean;
   onToggle: (relativePath: string) => void;
 };
@@ -66,6 +68,7 @@ type DirRowsProps = {
   collapsed: Set<string>;
   toggleCollapsed: (dirPath: string) => void;
   selectedPaths: Set<string>;
+  highlightPaths?: Set<string>;
   onToggle: (relativePath: string) => void;
 };
 
@@ -75,6 +78,7 @@ function DirRows({
   collapsed,
   toggleCollapsed,
   selectedPaths,
+  highlightPaths,
   onToggle,
 }: DirRowsProps) {
   const isRoot = dir.dirPath === "" && dir.name === "";
@@ -93,6 +97,7 @@ function DirRows({
             collapsed={collapsed}
             toggleCollapsed={toggleCollapsed}
             selectedPaths={selectedPaths}
+            highlightPaths={highlightPaths}
             onToggle={onToggle}
           />
         ))}
@@ -102,6 +107,7 @@ function DirRows({
             file={f}
             depth={depth}
             selectedPaths={selectedPaths}
+            highlightPaths={highlightPaths}
             onToggle={onToggle}
           />
         ))}
@@ -138,6 +144,7 @@ function DirRows({
               collapsed={collapsed}
               toggleCollapsed={toggleCollapsed}
               selectedPaths={selectedPaths}
+              highlightPaths={highlightPaths}
               onToggle={onToggle}
             />
           ))}
@@ -147,6 +154,7 @@ function DirRows({
               file={f}
               depth={depth + 1}
               selectedPaths={selectedPaths}
+              highlightPaths={highlightPaths}
               onToggle={onToggle}
             />
           ))}
@@ -160,20 +168,30 @@ type FileRowProps = {
   file: FileTreeFile;
   depth: number;
   selectedPaths: Set<string>;
+  highlightPaths?: Set<string>;
   onToggle: (relativePath: string) => void;
 };
 
-function FileRow({ file, depth, selectedPaths, onToggle }: FileRowProps) {
+function FileRow({
+  file,
+  depth,
+  selectedPaths,
+  highlightPaths,
+  onToggle,
+}: FileRowProps) {
   const checked = selectedPaths.has(file.relativePath);
+  const highlight = highlightPaths?.has(file.relativePath);
   const pad = 10 + depth * 14;
   const rowId = `tree-file-${encodeURIComponent(file.relativePath)}`;
 
   return (
     <div
       className={`flex items-center gap-2 border-b border-zinc-100/80 py-0.5 dark:border-zinc-800/80 ${
-        file.isReviewable
-          ? "bg-white/50 dark:bg-zinc-950/50"
-          : "bg-zinc-50/60 dark:bg-zinc-900/30"
+        highlight
+          ? "bg-amber-50/80 dark:bg-amber-950/30"
+          : file.isReviewable
+            ? "bg-white/50 dark:bg-zinc-950/50"
+            : "bg-zinc-50/60 dark:bg-zinc-900/30"
       }`}
       style={{ paddingLeft: pad }}
     >
@@ -212,6 +230,7 @@ export function FileTree({
   folderIndexedEmpty,
   entries,
   selectedPaths,
+  highlightPaths,
   isReviewableFile,
   onToggle,
 }: FileTreeProps) {
@@ -323,13 +342,14 @@ export function FileTree({
           Collapse all
         </button>
       </div>
-      <div className="max-h-[min(420px,50vh)] overflow-auto rounded-lg border border-zinc-200/80 bg-zinc-50/30 dark:border-zinc-800 dark:bg-zinc-900/20">
+      <div className="max-h-[min(280px,32vh)] overflow-auto rounded-lg border border-zinc-200/80 bg-zinc-50/30 dark:border-zinc-800 dark:bg-zinc-900/20">
         <DirRows
           dir={tree}
           depth={0}
           collapsed={collapsed}
           toggleCollapsed={toggleCollapsed}
           selectedPaths={selectedPaths}
+          highlightPaths={highlightPaths}
           onToggle={onToggle}
         />
       </div>

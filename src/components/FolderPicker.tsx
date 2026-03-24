@@ -6,8 +6,7 @@ import { isDirectoryPickerSupported } from "@/utils/directory-handle";
 
 const FOLDER_HINT_DEFAULT =
   "Select the project directory to load its file tree";
-const FOLDER_HINT_FAST_PICKER =
-  "Uses a fast folder dialog when supported; otherwise the browser picker.";
+const FOLDER_HINT_FAST_PICKER = "Select the project directory";
 
 const emptySubscribe = () => () => {};
 
@@ -142,7 +141,7 @@ export function FolderPicker({
               </div>
               {indeterminate ? (
                 <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200/90 dark:bg-zinc-800">
-                  <div className="h-full w-full animate-pulse bg-gradient-to-r from-zinc-300/50 via-zinc-500/70 to-zinc-300/50 dark:from-zinc-600/40 dark:via-zinc-400/60 dark:to-zinc-600/40" />
+                  <div className="h-full w-full animate-pulse bg-linear-to-r from-zinc-300/50 via-zinc-500/70 to-zinc-300/50 dark:from-zinc-600/40 dark:via-zinc-400/60 dark:to-zinc-600/40" />
                 </div>
               ) : (
                 <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200/90 dark:bg-zinc-800">

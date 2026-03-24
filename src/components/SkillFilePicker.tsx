@@ -14,7 +14,10 @@ export function SkillFilePicker({
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-        Code Review Skill (.md)
+        Code Review Skill (.md){" "}
+        <span className="font-normal text-zinc-500 dark:text-zinc-400">
+          (optional)
+        </span>
       </h2>
       <input
         key={inputKey}

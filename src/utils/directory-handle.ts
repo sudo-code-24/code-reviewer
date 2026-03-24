@@ -4,7 +4,7 @@ import { shouldSkipProjectPath } from "@/utils/file-handling";
 const PROGRESS_EVERY = 2000;
 
 /** Chromium directory iteration; TS `lib.dom` may omit async iterators. */
-function directoryValues(
+export function directoryValues(
   dir: FileSystemDirectoryHandle
 ): AsyncIterable<FileSystemHandle> {
   return (

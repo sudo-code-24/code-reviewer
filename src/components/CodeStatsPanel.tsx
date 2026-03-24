@@ -7,6 +7,37 @@ type CodeStatsPanelProps = {
   rubric: CodeRubric;
 };
 
+/** Track + fill Tailwind classes per dimension (distinct hues, readable in dark mode). */
+const RUBRIC_SLIDER_STYLES: Record<
+  keyof CodeRubric,
+  { track: string; fill: string }
+> = {
+  reusability: {
+    track: "bg-sky-200/90 dark:bg-sky-950/60",
+    fill: "bg-sky-500 dark:bg-sky-400",
+  },
+  simplicity: {
+    track: "bg-emerald-200/90 dark:bg-emerald-950/60",
+    fill: "bg-emerald-600 dark:bg-emerald-400",
+  },
+  maintainability: {
+    track: "bg-violet-200/90 dark:bg-violet-950/60",
+    fill: "bg-violet-600 dark:bg-violet-400",
+  },
+  readability: {
+    track: "bg-amber-200/90 dark:bg-amber-950/60",
+    fill: "bg-amber-600 dark:bg-amber-400",
+  },
+  testability: {
+    track: "bg-rose-200/90 dark:bg-rose-950/60",
+    fill: "bg-rose-600 dark:bg-rose-400",
+  },
+  security: {
+    track: "bg-orange-200/90 dark:bg-orange-950/60",
+    fill: "bg-orange-600 dark:bg-orange-400",
+  },
+};
+
 export function CodeStatsPanel({ rubric }: CodeStatsPanelProps) {
   const values = RUBRIC_DIMENSIONS.map((d) => rubric[d.key]);
   const avg =
@@ -35,6 +66,7 @@ export function CodeStatsPanel({ rubric }: CodeStatsPanelProps) {
         {RUBRIC_DIMENSIONS.map(({ key, label, hint }) => {
           const score = rubric[key];
           const pct = (score / 5) * 100;
+          const styles = RUBRIC_SLIDER_STYLES[key];
           return (
             <li key={key}>
               <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -49,11 +81,11 @@ export function CodeStatsPanel({ rubric }: CodeStatsPanelProps) {
                 </span>
               </div>
               <div
-                className="h-2 overflow-hidden rounded-full bg-zinc-200/90 dark:bg-zinc-800"
+                className={`h-2 overflow-hidden rounded-full transition-colors ${styles.track}`}
                 aria-hidden
               >
                 <div
-                  className="h-full rounded-full bg-zinc-800 transition-[width] duration-500 dark:bg-zinc-100"
+                  className={`h-full rounded-full transition-[width] duration-500 ${styles.fill}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>

@@ -2,26 +2,34 @@
 
 import { useCallback, useMemo, useRef, useState, startTransition } from "react";
 import { flushSync } from "react-dom";
+import { DEFAULT_REVIEW_MODE } from "@/config/prompts";
+import type { ReviewModeId } from "@/config/prompts";
 import type {
   FileEntry,
   FileReviewResult,
   FolderScanState,
   ReviewProgress,
 } from "@/types/review";
-import { generateWithOllama } from "@/services/ollama";
-import { buildReviewSystemPrompt, buildReviewUserPrompt } from "@/utils/prompt";
+import { sendPrompt } from "@/services/ollama";
+import {
+  buildReviewSystemPrompt,
+  buildReviewUserPromptForFile,
+} from "@/utils/prompt";
 import { collectEntriesFromDirectoryHandle } from "@/utils/directory-handle";
 import {
   entriesToMap,
   isReviewableFile,
   processFileListToEntriesChunked,
 } from "@/utils/file-handling";
+import { useOllamaModel } from "@/hooks/useOllamaModel";
+import { useReviewHistory } from "@/hooks/useReviewHistory";
 
 export function useCodeReview() {
   const folderLoadRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
   const [folderEpoch, setFolderEpoch] = useState(0);
   const [folderScan, setFolderScan] = useState<FolderScanState>({ phase: "idle" });
-  /** True after a folder scan finished with zero files kept (all paths skipped). */
   const [folderIndexedEmpty, setFolderIndexedEmpty] = useState(false);
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
@@ -34,6 +42,17 @@ export function useCodeReview() {
   );
   const [error, setError] = useState<string | null>(null);
 
+  const [rootDirHandle, setRootDirHandle] =
+    useState<FileSystemDirectoryHandle | null>(null);
+  const [reviewMode, setReviewMode] = useState<ReviewModeId>(DEFAULT_REVIEW_MODE);
+
+  const { model, setModel } = useOllamaModel();
+  const {
+    entries: historyEntries,
+    append: appendHistory,
+    clear: clearHistory,
+  } = useReviewHistory();
+
   const fileByPath = useMemo(() => entriesToMap(entries), [entries]);
 
   const onFolderChange = useCallback((list: FileList | null) => {
@@ -42,6 +61,7 @@ export function useCodeReview() {
 
     flushSync(() => {
       setFolderEpoch((n) => n + 1);
+      setRootDirHandle(null);
       if (!list || list.length === 0) {
         cancelledEmpty = true;
         setEntries([]);
@@ -86,6 +106,7 @@ export function useCodeReview() {
       const serial = ++folderLoadRef.current;
       flushSync(() => {
         setFolderEpoch((n) => n + 1);
+        setRootDirHandle(dir);
         setFolderIndexedEmpty(false);
         setFolderScan({ phase: "scanning", processed: 0, total: undefined });
         setEntries([]);
@@ -116,6 +137,7 @@ export function useCodeReview() {
       } catch (e) {
         if (folderLoadRef.current !== serial) return;
         setFolderScan({ phase: "idle" });
+        setRootDirHandle(null);
         setError(
           e instanceof Error ? e.message : "Could not read that folder."
         );
@@ -153,7 +175,6 @@ export function useCodeReview() {
     });
   }, []);
 
-  /** Adds a code file to the selection (no-op if not a code path). Safe to call repeatedly. */
   const addPathToSelection = useCallback((relativePath: string) => {
     if (!isReviewableFile(relativePath)) return;
     setSelectedPaths((prev) => {
@@ -174,24 +195,34 @@ export function useCodeReview() {
     setSelectedPaths(new Set());
   }, []);
 
+  const cancelReview = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
   const runReview = useCallback(async () => {
     setError(null);
     setReviewResults([]);
     setReviewProgress(null);
+    abortRef.current?.abort();
+    abortRef.current = new AbortController();
+    const signal = abortRef.current.signal;
 
-    if (!skillContent?.trim()) {
-      setError("Select a Code Review Skill (.md) file.");
-      return;
-    }
     if (selectedPaths.size === 0) {
       setError("Select at least one file to review.");
       return;
     }
 
+    const paths = [...selectedPaths]
+      .sort((a, b) => a.localeCompare(b))
+      .filter((p) => isReviewableFile(p));
+
+    if (paths.length === 0) {
+      setError("No reviewable files in the selection.");
+      return;
+    }
+
     const chunks: { path: string; content: string }[] = [];
-    for (const path of [...selectedPaths].sort((a, b) =>
-      a.localeCompare(b)
-    )) {
+    for (const path of paths) {
       const file = fileByPath.get(path);
       if (!file) continue;
       try {
@@ -212,33 +243,57 @@ export function useCodeReview() {
       return;
     }
 
-    const system = buildReviewSystemPrompt(skillContent);
+    const system = buildReviewSystemPrompt(skillContent, reviewMode);
     setLoading(true);
 
     const nextResults: FileReviewResult[] = [];
 
     try {
       for (let i = 0; i < chunks.length; i++) {
+        if (signal.aborted) break;
         const chunk = chunks[i];
         setReviewProgress({
           current: i + 1,
           total: chunks.length,
           path: chunk.path,
         });
-        const user = buildReviewUserPrompt([chunk]);
-        const text = await generateWithOllama({ system, user });
+
+        const user = buildReviewUserPromptForFile({
+          path: chunk.path,
+          fullText: chunk.content,
+          diffText: null,
+        });
+
+        const text = await sendPrompt({
+          system,
+          user,
+          model,
+          signal,
+        });
         nextResults.push({ path: chunk.path, output: text });
         setReviewResults([...nextResults]);
       }
+
+      if (!signal.aborted && nextResults.length > 0) {
+        appendHistory({
+          model,
+          mode: reviewMode,
+          paths: nextResults.map((r) => r.path),
+          results: nextResults,
+        });
+      }
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Review request failed."
-      );
+      if ((e as Error).name === "AbortError") {
+        /* cancelled */
+      } else {
+        setError(e instanceof Error ? e.message : "Review request failed.");
+      }
     } finally {
       setLoading(false);
       setReviewProgress(null);
+      abortRef.current = null;
     }
-  }, [skillContent, selectedPaths, fileByPath]);
+  }, [selectedPaths, reviewMode, skillContent, fileByPath, model, appendHistory]);
 
   const selectedList = useMemo(
     () => [...selectedPaths].sort((a, b) => a.localeCompare(b)),
@@ -258,6 +313,13 @@ export function useCodeReview() {
     loading,
     reviewProgress,
     error,
+    rootDirHandle,
+    reviewMode,
+    setReviewMode,
+    historyEntries,
+    clearHistory,
+    model,
+    setModel,
     onFolderChange,
     loadFolderFromDirectoryHandle,
     onSkillFileChange,
@@ -266,6 +328,7 @@ export function useCodeReview() {
     selectAllReviewable,
     clearSelection,
     runReview,
+    cancelReview,
     isReviewableFile,
   };
 }

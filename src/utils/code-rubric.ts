@@ -27,6 +27,40 @@ function normalizeRubric(raw: Record<string, unknown>): CodeRubric | null {
   return out as CodeRubric;
 }
 
+/** Lines models often emit right before the rubric JSON fence; orphaned after we strip the fence. */
+function isTrailingRubricLabelLine(line: string): boolean {
+  const t = line.trim();
+  if (!t) return false;
+  if (/^#{1,6}\s*JSON\s*Block\s*$/i.test(t)) return true;
+  if (/^\*\*JSON\s*Block\*\*\s*$/i.test(t)) return true;
+  if (/^JSON\s*Block\s*$/i.test(t)) return true;
+  if (/^#{1,6}\s*Rubric\s*$/i.test(t)) return true;
+  if (/^#{1,6}\s*code\s*Rubric\s*$/i.test(t)) return true;
+  if (/^\*\*Rubric\*\*\s*$/i.test(t)) return true;
+  if (/^#{1,6}\s*Scores?\s*(\(\s*JSON\s*\))?\s*$/i.test(t)) return true;
+  return false;
+}
+
+/**
+ * After removing the ```json``` fence, drop trailing empty lines and rubric-section labels.
+ */
+function stripTrailingRubricLabels(text: string): string {
+  const lines = text.split(/\n/);
+  while (lines.length > 0) {
+    const last = lines[lines.length - 1];
+    if (last.trim() === "") {
+      lines.pop();
+      continue;
+    }
+    if (isTrailingRubricLabelLine(last)) {
+      lines.pop();
+      continue;
+    }
+    break;
+  }
+  return lines.join("\n").trimEnd();
+}
+
 /**
  * Parses the final `codeRubric` JSON from the model response and removes that
  * fenced block from the narrative so it isn’t duplicated under “Review output”.
@@ -69,7 +103,7 @@ export function extractRubricFromOutput(output: string): {
   }
 
   const narrative = lastValidBlock
-    ? output.replace(lastValidBlock, "").trimEnd()
+    ? stripTrailingRubricLabels(output.replace(lastValidBlock, "").trimEnd())
     : output;
 
   return { rubric: lastRubric, narrative };
